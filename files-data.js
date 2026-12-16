@@ -1,14 +1,14 @@
 // ⚠ 本文件由 scan.js 自动生成，请勿手动编辑（改了也会被下次扫描覆盖）。
-// 生成时间：2026-10-11T06:46:01.267Z
+// 生成时间：2026-12-16T09:48:50.977Z
 // 想让某个人页面自定义分类/图标/简介，请改那个 html 的 <head> 里的 wb-* 标签。
 window.__GAMES_INDEX__ = {
-  "generatedAt": "2026-10-11T06:46:01.267Z",
+  "generatedAt": "2026-12-16T09:48:50.977Z",
   "rootName": "mini-games",
   "scanDirs": [
     ".",
     "games"
   ],
-  "count": 12,
+  "count": 13,
   "categories": [
     "游戏",
     "学习训练"
@@ -33,8 +33,30 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 255272,
-      "mtime": "2026-10-11T06:45:56.113Z",
+      "mtime": "2026-12-16T09:48:46.019Z",
       "order": 5
+    },
+    {
+      "file": "iron-ashes-train.html",
+      "rel": "games/iron-ashes-train.html",
+      "url": "games/iron-ashes-train.html",
+      "title": "铁轨灰烬：末日列车 | IRON ASHES EXPRESS",
+      "desc": "末日柴油朋克装甲列车生存射击：挖煤驱动机车跨越12大地貌曲直铁轨，升级6阶无敌车厢、招募护主雇佣兵、迎战矿洞与终极尸皇Boss。",
+      "category": "游戏",
+      "icon": "🚂",
+      "tags": [
+        "生存",
+        "列车",
+        "射击",
+        "挖矿",
+        "丧尸",
+        "Boss",
+        "触屏"
+      ],
+      "group": "games",
+      "size": 442420,
+      "mtime": "2026-12-16T09:48:46.016Z",
+      "order": 8
     },
     {
       "file": "block-game.html",
@@ -52,7 +74,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 26073,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.015Z",
       "order": 10
     },
     {
@@ -73,7 +95,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 51402,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.015Z",
       "order": 15
     },
     {
@@ -93,7 +115,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 15640,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 20
     },
     {
@@ -113,7 +135,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 15925,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.015Z",
       "order": 30
     },
     {
@@ -133,7 +155,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 18991,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 40
     },
     {
@@ -153,7 +175,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 22696,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 50
     },
     {
@@ -173,7 +195,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 44906,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 60
     },
     {
@@ -194,7 +216,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 19784,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 100
     },
     {
@@ -214,7 +236,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 13340,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 100
     },
     {
@@ -234,7 +256,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 55046,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.017Z",
       "order": 100
     },
     {
@@ -254,7 +276,7 @@ window.__GAMES_INDEX__ = {
       ],
       "group": "games",
       "size": 49021,
-      "mtime": "2026-10-11T06:45:56.112Z",
+      "mtime": "2026-12-16T09:48:46.018Z",
       "order": 20
     }
   ]
