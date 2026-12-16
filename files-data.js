@@ -1,8 +1,8 @@
 // ⚠ 本文件由 scan.js 自动生成，请勿手动编辑（改了也会被下次扫描覆盖）。
-// 生成时间：2026-12-16T13:24:35.393Z
+// 生成时间：2026-12-16T14:35:14.019Z
 // 想让某个人页面自定义分类/图标/简介，请改那个 html 的 <head> 里的 wb-* 标签。
 window.__GAMES_INDEX__ = {
-  "generatedAt": "2026-12-16T13:24:35.393Z",
+  "generatedAt": "2026-12-16T14:35:14.019Z",
   "rootName": "mini-games",
   "repo": "yezihack/mini-games",
   "scanDirs": [
@@ -36,7 +36,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 255272,
-      "mtime": "2026-12-16T13:24:34.796Z",
+      "mtime": "2026-12-16T14:35:13.408Z",
       "order": 5
     },
     {
@@ -59,7 +59,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 442420,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.405Z",
       "order": 8
     },
     {
@@ -79,7 +79,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 26073,
-      "mtime": "2026-12-16T13:24:34.793Z",
+      "mtime": "2026-12-16T14:35:13.403Z",
       "order": 10
     },
     {
@@ -101,7 +101,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 51402,
-      "mtime": "2026-12-16T13:24:34.793Z",
+      "mtime": "2026-12-16T14:35:13.403Z",
       "order": 15
     },
     {
@@ -122,7 +122,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 15640,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.406Z",
       "order": 20
     },
     {
@@ -143,7 +143,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 21000,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.406Z",
       "order": 25
     },
     {
@@ -164,7 +164,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 15925,
-      "mtime": "2026-12-16T13:24:34.793Z",
+      "mtime": "2026-12-16T14:35:13.403Z",
       "order": 30
     },
     {
@@ -185,7 +185,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 18991,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.405Z",
       "order": 40
     },
     {
@@ -206,7 +206,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 22696,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.406Z",
       "order": 50
     },
     {
@@ -227,7 +227,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 44906,
-      "mtime": "2026-12-16T13:24:34.795Z",
+      "mtime": "2026-12-16T14:35:13.406Z",
       "order": 60
     },
     {
@@ -248,7 +248,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 55046,
-      "mtime": "2026-12-16T13:24:34.795Z",
+      "mtime": "2026-12-16T14:35:13.406Z",
       "order": 100
     },
     {
@@ -270,7 +270,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 19784,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.405Z",
       "order": 100
     },
     {
@@ -291,7 +291,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 13340,
-      "mtime": "2026-12-16T13:24:34.794Z",
+      "mtime": "2026-12-16T14:35:13.405Z",
       "order": 100
     },
     {
@@ -312,7 +312,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 49021,
-      "mtime": "2026-12-16T13:24:34.795Z",
+      "mtime": "2026-12-16T14:35:13.407Z",
       "order": 20
     },
     {
@@ -333,7 +333,7 @@ window.__GAMES_INDEX__ = {
       "author": "",
       "group": "games",
       "size": 26484,
-      "mtime": "2026-12-16T13:24:34.793Z",
+      "mtime": "2026-12-16T14:35:13.403Z",
       "order": 10
     }
   ]
