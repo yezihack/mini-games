@@ -23,6 +23,7 @@
 | 游戏 | 说明 |
 |---|---|
 | ⛏️ [方块世界 · Voxel Craft](games/voxel-craft.html) | 纯手写 WebGL 的 3D 方块沙盒：无限程序化地形、挖掘与放置、飞行与重力、第一人称视角，离线可玩 |
+| 🚂 [铁轨灰烬：末日列车](games/iron-ashes-train.html) | 末日柴油朋克装甲列车生存射击：挖煤驱动机车跨越 12 大地貌曲直铁轨，升级 6 阶无敌车厢、招募护主雇佣兵、迎战矿洞与终极尸皇 Boss |
 | 🧱 [方块·随机模式](games/block-game.html) | 经典俄罗斯方块，7-bag 随机、幽灵落点、Hold 暂存、踢墙旋转，六套霓虹配色随机换肤 |
 | 🐍 [贪吃蛇 · 霓虹贪吃](games/snake-game.html) | 经典贪吃蛇：霓虹赛道、自动加速，键盘方向键 / WASD 与触屏滑动都能玩，最高分本地保存 |
 | 🏎️ [环轨竞速：重力反转赛车](games/car.html) | 在环形磁轨上飙车：↑↓ 加速减速，空格一键反转重力躲开障碍，与 AI 对手抢位冲线 |
@@ -110,6 +111,7 @@ URL 也不会大小写敏感出问题。
 ├─ games/                 # 👈 游戏都放这里
 │  ├─ _template.html      # 新游戏模板
 │  ├─ voxel-craft.html    # 3D 方块沙盒
+│  ├─ iron-ashes-train.html # 末日装甲列车生存射击
 │  ├─ block-game.html     # 俄罗斯方块
 │  ├─ snake-game.html     # 贪吃蛇
 │  ├─ car.html            # 重力反转赛车
