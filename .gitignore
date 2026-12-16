@@ -11,6 +11,7 @@ desktop.ini
 node_modules/
 
 # 临时文件
+_site/
 *.log
 *.tmp
 *.txt

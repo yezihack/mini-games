@@ -1,6 +1,6 @@
 name: Build & Deploy
 
-# 合并进 main 之后：重新扫描生成清单 → 把清单提交回仓库 → 部署到 GitHub Pages。
+# 合并进 main 之后：重新扫描生成清单 → 把清单提交回仓库 → 双端同步部署到 GitHub Pages 与 Cloudflare Pages。
 # 也是唯一会改动 files-data.js 的地方 —— 贡献者永远不需要手动更新清单。
 on:
   push:
@@ -9,13 +9,15 @@ on:
       - 'games/**'
       - 'index.html'
       - 'scan.js'
+      - 'robots.txt'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
-  contents: write     # 需要它才能把 files-data.js 提交回仓库
-  pages: write
-  id-token: write
+  contents: write     # 把自动生成的 files-data.js 提交回仓库
+  pages: write        # 部署 GitHub Pages
+  id-token: write     # GitHub Pages OIDC
+  deployments: write  # 允许 Cloudflare wrangler-action 写入部署状态
 
 concurrency:
   group: pages
@@ -23,7 +25,7 @@ concurrency:
 
 jobs:
   build:
-    name: 扫描并提交清单
+    name: 扫描清单并打包站点
     runs-on: ubuntu-latest
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
@@ -34,7 +36,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: 重新生成清单
         run: node scan.js
@@ -55,14 +57,28 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 打包站点
+      - name: 整理静态发布目录 _site
+        run: |
+          set -e
+          rm -rf _site
+          mkdir -p _site
+          cp index.html files-data.js robots.txt .nojekyll _site/
+          cp -R games _site/games
+
+      - name: 配置 GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: 上传 GitHub Pages 产物
         uses: actions/upload-pages-artifact@v3
         with:
-          # 发布整个仓库根目录 —— 根 index.html 就是站点首页，games/ 原样出现在 /仓库名/games/
-          path: .
+          path: _site
+
+      - name: 上传 Cloudflare Pages 产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dist
+          path: _site
+          retention-days: 1
 
   deploy:
     name: 部署到 GitHub Pages
@@ -75,3 +91,35 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-cloudflare:
+    name: 部署到 Cloudflare Pages
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: 检查 Cloudflare API Token
+        if: env.CF_TOKEN == ''
+        run: |
+          echo "::warning::未配置 CLOUDFLARE_API_TOKEN，已跳过 Cloudflare Pages 部署。请到仓库 Settings -> Secrets and variables -> Actions 添加 CLOUDFLARE_API_TOKEN（权限：Cloudflare Pages Edit），然后重跑本工作流即可。"
+
+      - name: Checkout
+        if: env.CF_TOKEN != ''
+        uses: actions/checkout@v4
+
+      - name: 下载构建产物
+        if: env.CF_TOKEN != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: site-dist
+          path: _site
+
+      - name: Deploy to Cloudflare Pages
+        if: env.CF_TOKEN != ''
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _site --project-name=mini-games --branch=main
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
