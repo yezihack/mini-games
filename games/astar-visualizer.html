@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A* 寻路算法可视化工具</title>
+<meta name="description" content="交互式 A* 寻路算法可视化：手绘障碍墙体与起终点，实时演示开放集探索波纹与最短路径回溯。">
+<meta name="wb-category" content="展示">
+<meta name="wb-icon" content="🧭">
+<meta name="wb-tags" content="算法,寻路,可视化,工具,迷宫">
+<meta name="wb-order" content="10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23070c16'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%A7%AD%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#070c16;
+    --panel:#0f1726;
+    --panel-2:#111d30;
+    --border:#1e293b;
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --cyan:#22d3ee;
+    --purple:#8b7cf6;
+    --amber:#f59e0b;
+    --green:#22c55e;
+    --red:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 15% -10%,#12203a 0%,var(--bg) 60%);
+    color:var(--text);
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px}
+  header{margin-bottom:22px}
+  h1{
+    margin:0 0 6px;
+    font-size:26px;
+    letter-spacing:.02em;
+    background:linear-gradient(90deg,#67e8f9,#a5b4fc);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .sub{color:var(--muted);font-size:13px;line-height:1.6}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+  @media(max-width:920px){.layout{grid-template-columns:1fr}}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:16px;
+    box-shadow:0 18px 40px rgba(0,0,0,.25);
+  }
+  .canvas-panel{display:flex;flex-direction:column;align-items:center;gap:14px}
+  canvas{
+    display:block;
+    max-width:100%;
+    border-radius:8px;
+    border:1px solid #22304a;
+    cursor:crosshair;
+    touch-action:none;
+  }
+  .stats{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 12px;
+  }
+  .stat .label{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .stat .value{
+    margin-top:4px;
+    font:600 21px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    color:#f8fafc;
+  }
+  .stat .value.cyan{color:var(--cyan)}
+  .stat .value.amber{color:var(--amber)}
+  .side{display:flex;flex-direction:column;gap:14px}
+  .section-title{
+    font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;
+    margin:0 0 10px;font-weight:600;
+  }
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    appearance:none;border:1px solid #2a3952;background:#16233a;color:var(--text);
+    border-radius:8px;padding:9px 12px;font-size:13px;cursor:pointer;
+    transition:background .15s,border-color .15s,transform .05s;
+    font-family:inherit;
+  }
+  .btn:hover{background:#1d2d49;border-color:#3b5378}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{
+    border-color:#0e7490;
+    background:linear-gradient(135deg,#0e7490,#1d4ed8);
+    color:#fff;font-weight:600;flex:1;min-width:110px;
+  }
+  .btn.primary:hover{filter:brightness(1.12)}
+  .btn.active{border-color:var(--cyan);background:#0c4a5e;color:#cffafe}
+  .btn.full{width:100%}
+  .field{margin-top:4px}
+  .field-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:8px}
+  .field-head span:last-child{color:var(--cyan);font:12px ui-monospace,monospace}
+  input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:12px;color:var(--muted)}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .swatch{width:14px;height:14px;border-radius:4px;border:1px solid rgba(255,255,255,.12);flex:none}
+  .note{
+    font-size:12px;color:var(--muted);line-height:1.7;
+    background:#0c1524;border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+  }
+  .note code{color:#a5f3fc;font-family:ui-monospace,monospace}
+  .status{
+    display:flex;align-items:center;gap:9px;font-size:13px;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:10px;
+    padding:11px 13px;min-height:44px;
+  }
+  .status::before{
+    content:"";width:8px;height:8px;border-radius:50%;flex:none;background:var(--muted);
+    box-shadow:0 0 0 3px rgba(148,163,184,.12);
+  }
+  .status.info::before{background:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.14)}
+  .status.ok::before{background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.14)}
+  .status.fail::before{background:var(--red);box-shadow:0 0 0 3px rgba(239,68,68,.14)}
+  .status.warn::before{background:var(--amber);box-shadow:0 0 0 3px rgba(245,158,11,.14)}
+  .hint{font-size:11px;color:#64748b;line-height:1.6;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>A* 寻路算法可视化</h1>
+    <div class="sub">25 × 25 网格 · 真实 A* 搜索过程逐帧呈现 · 支持四方向 / 八方向移动</div>
+  </header>
+
+  <div class="layout">
+    <div class="panel canvas-panel">
+      <canvas id="grid" aria-label="寻路网格地图"></canvas>
+      <div class="stats">
+        <div class="stat"><div class="label">访问节点</div><div class="value cyan" id="statVisited">0</div></div>
+        <div class="stat"><div class="label">Open Set</div><div class="value" id="statOpen">0</div></div>
+        <div class="stat"><div class="label">路径步数</div><div class="value amber" id="statLen">—</div></div>
+        <div class="stat"><div class="label">路径代价</div><div class="value amber" id="statCost">—</div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <p class="section-title">运行状态</p>
+        <div class="status info" id="status"><span id="statusText">就绪 — 点击「开始搜索」运行 A*</span></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn primary" id="startBtn">▶ 开始搜索</button>
+          <button class="btn" id="stepBtn">⏭ 单步</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn full" id="clearSearchBtn">清除搜索结果</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="section-title">编辑工具</p>
+        <div class="row">
+          <button class="btn active" data-mode="wall">画障碍</button>
+          <button class="btn" data-mode="start">设起点</button>
+          <button class="btn" data-mode="end">设终点</button>
+        </div>
+        <div class="hint">画障碍模式下可按住拖动批量绘制；从已有障碍开始拖动则为擦除。直接拖动 S / E 标记可移动起终点。</div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn full" id="randomBtn">随机生成障碍</button>
+          <button class="btn full" id="clearMapBtn">清空地图</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="section-title">算法参数</p>
+        <div class="field">
+          <div class="field-head"><span>移动模式</span></div>
+          <div class="row">
+            <button class="btn active" data-move="4">四方向</button>
+            <button class="btn" data-move="8">八方向</button>
+          </div>
+        </div>
+        <div class="field" style="margin-top:16px">
+          <div class="field-head"><span>运行速度</span><span id="speedVal">15 步/帧</span></div>
+          <input type="range" id="speed" min="1" max="100" value="35">
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="section-title">图例</p>
+        <div class="legend">
+          <div><i class="swatch" style="background:#16a34a"></i>起点 S</div>
+          <div><i class="swatch" style="background:#dc2626"></i>终点 E</div>
+          <div><i class="swatch" style="background:#3b4a60"></i>障碍物</div>
+          <div><i class="swatch" style="background:#0e7490"></i>Open Set</div>
+          <div><i class="swatch" style="background:#4338a6"></i>Closed Set</div>
+          <div><i class="swatch" style="background:#f59e0b"></i>最终路径</div>
+        </div>
+        <div class="note" style="margin-top:12px">
+          启发函数：四方向用曼哈顿距离，八方向用 Octile 距离，均为可采纳且一致的估计，保证最优路径。<code>requestAnimationFrame</code> 仅用于控制绘制节奏，每一步都来自真实运行的 A* 生成器。八方向移动禁止斜向穿越墙角。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ==================== 基础状态 ==================== */
+  const GRID = 25;
+  const CELL = 24;
+  const SIZE = GRID * CELL;
+  const N = GRID * GRID;
+
+  const canvas = document.getElementById('grid');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = SIZE * dpr;
+  canvas.height = SIZE * dpr;
+  canvas.style.width = SIZE + 'px';
+  canvas.style.height = SIZE + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const wall = new Uint8Array(N);              // 1 = 障碍
+  let start = { r: 12, c: 5 };
+  let end   = { r: 12, c: 19 };
+
+  const openFlag   = new Uint8Array(N);        // 当前开放集（仅用于着色）
+  const closedFlag = new Uint8Array(N);        // 已展开节点
+  const pathFlag   = new Uint8Array(N);        // 最终路径
+
+  const stats = { visited: 0, open: 0, len: 0, cost: 0, pathKnown: false };
+
+  let mode = 'wall';
+  let movement = 4;
+  let speed = 35;
+
+  let gen = null;                              // A* 生成器
+  let finalResult = null;
+  let phase = 'idle';                          // idle | search | reveal | done
+  let running = false;
+  let paused = false;
+  let raf = 0;
+  let revealCount = 0;
+
+  let pointerDown = false;
+  let dragKind = null;                         // wall | start | end
+  let eraseMode = false;
+
+  const IDX = (r, c) => r * GRID + c;
+  const S_IDX = () => IDX(start.r, start.c);
+  const T_IDX = () => IDX(end.r, end.c);
+
+  const el = {
+    visited: document.getElementById('statVisited'),
+    open: document.getElementById('statOpen'),
+    len: document.getElementById('statLen'),
+    cost: document.getElementById('statCost'),
+    status: document.getElementById('status'),
+    statusText: document.getElementById('statusText'),
+    startBtn: document.getElementById('startBtn'),
+    speed: document.getElementById('speed'),
+    speedVal: document.getElementById('speedVal')
+  };
+
+  /* ==================== A* 核心实现 ==================== */
+  const DIRS4 = [[-1,0,1],[1,0,1],[0,-1,1],[0,1,1]];
+  const DIRS8 = [
+    [-1,0,1],[1,0,1],[0,-1,1],[0,1,1],
+    [-1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,-1,Math.SQRT2],[1,1,Math.SQRT2]
+  ];
+
+  // 二叉最小堆，按 f 排序，f 相同时优先 h 更小的节点（仍保持最优性）
+  class MinHeap {
+    constructor(){ this.a = []; }
+    get size(){ return this.a.length; }
+    less(x, y){ return x.f !== y.f ? x.f < y.f : x.h < y.h; }
+    push(node){
+      const a = this.a;
+      a.push(node);
+      let i = a.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (!this.less(a[i], a[p])) break;
+        const tmp = a[i]; a[i] = a[p]; a[p] = tmp;
+        i = p;
+      }
+    }
+    pop(){
+      const a = this.a;
+      if (!a.length) return null;
+      const top = a[0];
+      const last = a.pop();
+      if (a.length) {
+        a[0] = last;
+        let i = 0;
+        while (true) {
+          const l = 2 * i + 1, r = l + 1;
+          let s = i;
+          if (l < a.length && this.less(a[l], a[s])) s = l;
+          if (r < a.length && this.less(a[r], a[s])) s = r;
+          if (s === i) break;
+          const tmp = a[i]; a[i] = a[s]; a[s] = tmp;
+          i = s;
+        }
+      }
+      return top;
+    }
+  }
+
+  // 可采纳且一致的启发式
+  function heuristic(idx){
+    const r = (idx / GRID) | 0, c = idx % GRID;
+    const dr = Math.abs(r - end.r), dc = Math.abs(c - end.c);
+    if (movement === 4) return dr + dc;
+    return (dr + dc) + (Math.SQRT2 - 2) * Math.min(dr, dc);
+  }
+
+  // 八方向时禁止从两堵墙的夹角斜穿
+  function cornerBlocked(r, c, nr, nc){
+    return wall[IDX(nr, c)] === 1 || wall[IDX(r, nc)] === 1;
+  }
+
+  // 真实 A*：以生成器形式逐次产出每一步，供动画逐帧消费
+  function* astar(){
+    const g = new Float64Array(N).fill(Infinity);
+    const cameFrom = new Int32Array(N).fill(-1);
+    const heap = new MinHeap();
+    const S = S_IDX(), T = T_IDX();
+
+    openFlag.fill(0);
+    closedFlag.fill(0);
+    pathFlag.fill(0);
+    stats.visited = 0; stats.open = 1; stats.len = 0; stats.cost = 0; stats.pathKnown = false;
+
+    g[S] = 0;
+    const h0 = heuristic(S);
+    heap.push({ idx: S, g: 0, h: h0, f: h0 });
+    openFlag[S] = 1;
+
+    const dirs = movement === 4 ? DIRS4 : DIRS8;
+
+    while (heap.size) {
+      const cur = heap.pop();
+      if (closedFlag[cur.idx]) continue;                // 堆中的过期副本
+      if (cur.g > g[cur.idx] + 1e-9) continue;          // 已有更优 g 值
+
+      openFlag[cur.idx] = 0;
+      closedFlag[cur.idx] = 1;
+      stats.visited++;
+      yield { type: 'close', idx: cur.idx };
+
+      if (cur.idx === T) {
+        const path = [];
+        let k = T;
+        while (k !== -1) { path.push(k); k = cameFrom[k]; }
+        path.reverse();
+        finalResult = { found: true, path: path, cost: g[T] };
+        return finalResult;
+      }
+
+      const r = (cur.idx / GRID) | 0, c = cur.idx % GRID;
+      for (let i = 0; i < dirs.length; i++) {
+        const d = dirs[i];
+        const nr = r + d[0], nc = c + d[1];
+        if (nr < 0 || nr >= GRID || nc < 0 || nc >= GRID) continue;
+        const ni = IDX(nr, nc);
+        if (wall[ni] === 1) continue;
+        if (d[2] > 1 && cornerBlocked(r, c, nr, nc)) continue;
+
+        const ng = cur.g + d[2];
+        if (ng + 1e-9 >= g[ni]) continue;
+
+        g[ni] = ng;
+        cameFrom[ni] = cur.idx;
+        const h = heuristic(ni);
+        heap.push({ idx: ni, g: ng, h: h, f: ng + h });
+        if (!openFlag[ni]) {
+          openFlag[ni] = 1;
+          yield { type: 'open', idx: ni };
+        }
+      }
+    }
+
+    finalResult = { found: false };
+    return finalResult;
+  }
+
+  // 随机障碍生成时做一次同步可解性校验（复用同一个 A*）
+  function isSolvable(){
+    const of = openFlag.slice(), cf = closedFlag.slice(), pf = pathFlag.slice();
+    const oldFinal = finalResult;
+    const oldStats = Object.assign({}, stats);
+    const g2 = astar();
+    let res;
+    while (!(res = g2.next()).done) { /* 完整跑完 */ }
+    const ok = !!(res.value && res.value.found);
+    openFlag.set(of); closedFlag.set(cf); pathFlag.set(pf);
+    finalResult = oldFinal;
+    Object.assign(stats, oldStats);
+    return ok;
+  }
+
+  /* ==================== 动画调度 ==================== */
+  // 速度滑块仅决定每帧消费多少个真实算法步骤（不是伪造搜索）
+  function stepsPerFrame(){
+    const t = speed / 100;
+    return Math.max(1, Math.round(1 + t * t * 140));
+  }
+
+  function tick(){
+    if (!running || paused) return;
+
+    if (phase === 'search') {
+      const budget = stepsPerFrame();
+      for (let i = 0; i < budget; i++) {
+        let res;
+        try {
+          res = gen.next();
+        } catch (err) {
+          console.error(err);
+          running = false;
+          setStatus('算法执行异常，请查看控制台', 'fail');
+          return;
+        }
+        if (res.done) {
+          if (finalResult && finalResult.found) {
+            phase = 'reveal';
+            revealCount = 0;
+            stats.len = finalResult.path.length - 1;
+            stats.cost = finalResult.cost;
+            stats.pathKnown = true;
+            setStatus('路径已求出，正在绘制…', 'ok');
+          } else {
+            phase = 'done';
+            running = false;
+            stats.len = 0; stats.cost = 0; stats.pathKnown = false;
+            setStatus('未找到可行路径：起点与终点不连通', 'fail');
+          }
+          break;
+        }
+      }
+    } else if (phase === 'reveal') {
+      revealCount += 3;
+      const p = finalResult.path;
+      for (let i = 0; i < p.length; i++) pathFlag[p[i]] = i < revealCount ? 1 : 0;
+      if (revealCount >= p.length) {
+        phase = 'done';
+        running = false;
+        setStatus('搜索完成：找到 ' + stats.len + ' 步路径，累计代价 ' + stats.cost.toFixed(2), 'ok');
+      }
+    }
+
+    render();
+    updateStats();
+    syncButtons();
+    if (running && phase !== 'done') raf = requestAnimationFrame(tick);
+  }
+
+  function beginSearch(startPaused){
+    cancelAnimationFrame(raf);
+    clearVisuals();
+    phase = 'search';
+    gen = astar();
+    paused = !!startPaused;
+    running = !paused;
+    setStatus(paused ? '已就绪，点击「单步」逐步执行' : '搜索中…', paused ? 'warn' : 'info');
+    render(); updateStats(); syncButtons();
+    if (running) raf = requestAnimationFrame(tick);
+  }
+
+  function toggleRun(){
+    if (phase === 'idle' || phase === 'done' || !gen) {
+      beginSearch(false);
+      return;
+    }
+    if (running && !paused) {
+      cancelAnimationFrame(raf);
+      running = false;
+      paused = true;
+      setStatus('搜索已暂停', 'warn');
+    } else {
+      paused = false;
+      running = true;
+      raf = requestAnimationFrame(tick);
+      setStatus('搜索中…', 'info');
+    }
+    syncButtons();
+  }
+
+  function singleStep(){
+    if (running) { cancelAnimationFrame(raf); running = false; }
+    if (phase === 'idle' || phase === 'done' || !gen) {
+      beginSearch(true);
+    }
+    paused = false;   // 保持 running=false，只执行一步
+    if (phase === 'search') {
+      let res;
+      try {
+        res = gen.next();
+      } catch (err) {
+        console.error(err);
+        setStatus('算法执行异常，请查看控制台', 'fail');
+        return;
+      }
+      if (res.done) {
+        if (finalResult && finalResult.found) {
+          phase = 'reveal';
+          revealCount = 0;
+          stats.len = finalResult.path.length - 1;
+          stats.cost = finalResult.cost;
+          stats.pathKnown = true;
+          running = true;
+          raf = requestAnimationFrame(tick);
+          setStatus('路径已求出，正在绘制…', 'ok');
+        } else {
+          phase = 'done';
+          stats.len = 0; stats.cost = 0; stats.pathKnown = false;
+          setStatus('未找到可行路径：起点与终点不连通', 'fail');
+        }
+      }
+    } else if (phase === 'reveal') {
+      running = true;
+      raf = requestAnimationFrame(tick);
+    }
+    render(); updateStats(); syncButtons();
+  }
+
+  function clearVisuals(){
+    openFlag.fill(0); closedFlag.fill(0); pathFlag.fill(0);
+    gen = null; finalResult = null; phase = 'idle'; revealCount = 0;
+    stats.visited = 0; stats.open = 0; stats.len = 0; stats.cost = 0; stats.pathKnown = false;
+  }
+
+  function abort(){
+    cancelAnimationFrame(raf);
+    running = false; paused = false;
+    clearVisuals();
+    render(); updateStats(); syncButtons();
+  }
+
+  /* ==================== 绘制 ==================== */
+  function render(){
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    ctx.fillStyle = '#0d1728';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+
+    const S = S_IDX(), T = T_IDX();
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const idx = IDX(r, c);
+        let color = '#111e33';
+        if (wall[idx]) color = '#3b4a60';
+        else if (closedFlag[idx]) color = '#4338a6';
+        else if (openFlag[idx]) color = '#0e7490';
+        if (pathFlag[idx]) color = '#f59e0b';
+        if (idx === S) color = '#16a34a';
+        else if (idx === T) color = '#dc2626';
+        ctx.fillStyle = color;
+        ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 2, CELL - 2);
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(148,163,184,0.10)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i <= GRID; i++) {
+      const p = i * CELL + 0.5;
+      ctx.moveTo(p, 0); ctx.lineTo(p, SIZE);
+      ctx.moveTo(0, p); ctx.lineTo(SIZE, p);
+    }
+    ctx.stroke();
+
+    drawMarker(start, 'S', '#22c55e');
+    drawMarker(end, 'E', '#ef4444');
+  }
+
+  function drawMarker(pos, label, color){
+    const cx = pos.c * CELL + CELL / 2;
+    const cy = pos.r * CELL + CELL / 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, CELL * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.fillStyle = '#04121f';
+    ctx.font = '700 13px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, cy + 0.5);
+  }
+
+  function countWalls(){
+    let n = 0;
+    for (let i = 0; i < N; i++) if (wall[i]) n++;
+    return n;
+  }
+
+  function updateStats(){
+    let o = 0;
+    for (let i = 0; i < N; i++) if (openFlag[i]) o++;
+    stats.open = o;
+    el.visited.textContent = stats.visited.toLocaleString();
+    el.open.textContent = o.toLocaleString();
+    el.len.textContent = stats.pathKnown ? String(stats.len) : '—';
+    el.cost.textContent = stats.pathKnown ? stats.cost.toFixed(2) : '—';
+  }
+
+  function setStatus(text, kind){
+    el.statusText.textContent = text;
+    el.status.className = 'status ' + (kind || 'info');
+  }
+
+  function syncButtons(){
+    let label = '▶ 开始搜索';
+    if (!(phase === 'idle' || phase === 'done' || !gen)) {
+      label = (running && !paused) ? '⏸ 暂停' : '▶ 继续';
+    }
+    el.startBtn.textContent = label;
+  }
+
+  /* ==================== 地图编辑 ==================== */
+  function setStart(idx){
+    if (idx === T_IDX() || idx === S_IDX()) return;
+    wall[idx] = 0;
+    start = { r: (idx / GRID) | 0, c: idx % GRID };
+    abort();
+  }
+
+  function setEnd(idx){
+    if (idx === S_IDX() || idx === T_IDX()) return;
+    wall[idx] = 0;
+    end = { r: (idx / GRID) | 0, c: idx % GRID };
+    abort();
+  }
+
+  function cellFromEvent(e){
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (SIZE / rect.width);
+    const y = (e.clientY - rect.top) * (SIZE / rect.height);
+    const c = Math.floor(x / CELL), r = Math.floor(y / CELL);
+    if (r < 0 || r >= GRID || c < 0 || c >= GRID) return null;
+    return IDX(r, c);
+  }
+
+  canvas.addEventListener('mousedown', function(e){
+    if (e.button !== 0) return;
+    const idx = cellFromEvent(e);
+    if (idx === null) return;
+    e.preventDefault();
+    pointerDown = true;
+    if (mode === 'start') { setStart(idx); dragKind = null; return; }
+    if (mode === 'end')   { setEnd(idx); dragKind = null; return; }
+
+    if (idx === S_IDX()) dragKind = 'start';
+    else if (idx === T_IDX()) dragKind = 'end';
+    else {
+      dragKind = 'wall';
+      eraseMode = wall[idx] === 1;
+      abort();
+      wall[idx] = eraseMode ? 0 : 1;
+    }
+    render();
+  });
+
+  canvas.addEventListener('mousemove', function(e){
+    if (!pointerDown || !dragKind) return;
+    const idx = cellFromEvent(e);
+    if (idx === null) return;
+    if (dragKind === 'wall') {
+      if (idx === S_IDX() || idx === T_IDX()) return;
+      if (wall[idx] !== (eraseMode ? 0 : 1)) {
+        wall[idx] = eraseMode ? 0 : 1;
+        render();
+      }
+    } else if (dragKind === 'start') {
+      setStart(idx);
+    } else if (dragKind === 'end') {
+      setEnd(idx);
+    }
+  });
+
+  window.addEventListener('mouseup', function(){ pointerDown = false; dragKind = null; });
+
+  /* ==================== 按钮与控件 ==================== */
+  el.startBtn.addEventListener('click', toggleRun);
+  document.getElementById('stepBtn').addEventListener('click', singleStep);
+
+  document.getElementById('clearSearchBtn').addEventListener('click', function(){
+    abort();
+    setStatus('搜索结果已清除', 'info');
+  });
+
+  document.getElementById('randomBtn').addEventListener('click', function(){
+    abort();
+    let attempt = 0, ok = false;
+    do {
+      wall.fill(0);
+      for (let i = 0; i < N; i++) if (Math.random() < 0.26) wall[i] = 1;
+      wall[S_IDX()] = 0;
+      wall[T_IDX()] = 0;
+      attempt++;
+      ok = isSolvable();
+    } while (!ok && attempt < 12);
+    const msg = ok
+      ? '随机障碍已生成：' + countWalls() + ' 个障碍，已验证存在可行路径'
+      : '随机障碍已生成：' + countWalls() + ' 个障碍（起点与终点不连通，可验证无路径提示）';
+    setStatus(msg, ok ? 'info' : 'warn');
+    render(); updateStats();
+  });
+
+  document.getElementById('clearMapBtn').addEventListener('click', function(){
+    abort();
+    wall.fill(0);
+    start = { r: 12, c: 5 };
+    end = { r: 12, c: 19 };
+    setStatus('地图已清空，起终点已复位', 'info');
+    render();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      mode = btn.getAttribute('data-mode');
+      document.querySelectorAll('[data-mode]').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('[data-move]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      movement = parseInt(btn.getAttribute('data-move'), 10);
+      document.querySelectorAll('[data-move]').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      abort();
+      setStatus('已切换为' + (movement === 4 ? '四' : '八') + '方向移动', 'info');
+    });
+  });
+
+  el.speed.addEventListener('input', function(){
+    speed = parseInt(el.speed.value, 10);
+    el.speedVal.textContent = stepsPerFrame() + ' 步/帧';
+  });
+
+  document.addEventListener('keydown', function(e){
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); toggleRun(); }
+    if (e.code === 'Escape') { abort(); setStatus('已中止搜索', 'info'); }
+  });
+
+  /* ==================== 启动 ==================== */
+  el.speedVal.textContent = stepsPerFrame() + ' 步/帧';
+  render();
+  updateStats();
+  syncButtons();
+})();
+</script>
+</body>
+</html>

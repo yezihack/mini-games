@@ -1,17 +1,19 @@
 // ⚠ 本文件由 scan.js 自动生成，请勿手动编辑（改了也会被下次扫描覆盖）。
-// 生成时间：2026-12-16T09:48:50.977Z
+// 生成时间：2026-12-16T13:11:18.625Z
 // 想让某个人页面自定义分类/图标/简介，请改那个 html 的 <head> 里的 wb-* 标签。
 window.__GAMES_INDEX__ = {
-  "generatedAt": "2026-12-16T09:48:50.977Z",
+  "generatedAt": "2026-12-16T13:11:18.625Z",
   "rootName": "mini-games",
+  "repo": "yezihack/mini-games",
   "scanDirs": [
     ".",
     "games"
   ],
-  "count": 13,
+  "count": 15,
   "categories": [
     "游戏",
-    "学习训练"
+    "学习训练",
+    "展示"
   ],
   "items": [
     {
@@ -31,9 +33,10 @@ window.__GAMES_INDEX__ = {
         "第一人称",
         "建造"
       ],
+      "author": "",
       "group": "games",
       "size": 255272,
-      "mtime": "2026-12-16T09:48:46.019Z",
+      "mtime": "2026-10-10T11:47:04.336Z",
       "order": 5
     },
     {
@@ -53,9 +56,10 @@ window.__GAMES_INDEX__ = {
         "Boss",
         "触屏"
       ],
+      "author": "",
       "group": "games",
       "size": 442420,
-      "mtime": "2026-12-16T09:48:46.016Z",
+      "mtime": "2026-12-16T09:45:11.326Z",
       "order": 8
     },
     {
@@ -72,9 +76,10 @@ window.__GAMES_INDEX__ = {
         "键盘",
         "触屏"
       ],
+      "author": "",
       "group": "games",
       "size": 26073,
-      "mtime": "2026-12-16T09:48:46.015Z",
+      "mtime": "2026-09-20T03:31:56.171Z",
       "order": 10
     },
     {
@@ -93,9 +98,10 @@ window.__GAMES_INDEX__ = {
         "无尽",
         "迷宫"
       ],
+      "author": "",
       "group": "games",
       "size": 51402,
-      "mtime": "2026-12-16T09:48:46.015Z",
+      "mtime": "2026-10-10T11:29:13.904Z",
       "order": 15
     },
     {
@@ -113,10 +119,32 @@ window.__GAMES_INDEX__ = {
         "触屏",
         "经典"
       ],
+      "author": "",
       "group": "games",
       "size": 15640,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-20T03:32:05.076Z",
       "order": 20
+    },
+    {
+      "file": "platformer.html",
+      "rel": "games/platformer.html",
+      "url": "games/platformer.html",
+      "title": "像素冒险 · 平台跳跃",
+      "desc": "2D 复古横版像素平台跳跃：固定步长精准手感、移动平台、巡逻敌人与锯齿轮机关，一路收集金币冲向终点旗杆。",
+      "category": "游戏",
+      "icon": "🏃",
+      "tags": [
+        "平台跳跃",
+        "像素",
+        "闯关",
+        "动作",
+        "键盘"
+      ],
+      "author": "",
+      "group": "games",
+      "size": 21683,
+      "mtime": "2026-12-16T13:11:07.188Z",
+      "order": 25
     },
     {
       "file": "car.html",
@@ -133,9 +161,10 @@ window.__GAMES_INDEX__ = {
         "键盘",
         "跑酷"
       ],
+      "author": "",
       "group": "games",
-      "size": 15925,
-      "mtime": "2026-12-16T09:48:46.015Z",
+      "size": 16420,
+      "mtime": "2026-09-20T03:31:21.850Z",
       "order": 30
     },
     {
@@ -153,9 +182,10 @@ window.__GAMES_INDEX__ = {
         "探索",
         "多结局"
       ],
+      "author": "",
       "group": "games",
       "size": 18991,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-20T03:31:29.488Z",
       "order": 40
     },
     {
@@ -173,9 +203,10 @@ window.__GAMES_INDEX__ = {
         "休闲",
         "反应"
       ],
+      "author": "",
       "group": "games",
       "size": 22696,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-20T04:33:54.463Z",
       "order": 50
     },
     {
@@ -193,9 +224,10 @@ window.__GAMES_INDEX__ = {
         "Canvas",
         "混合"
       ],
+      "author": "",
       "group": "games",
       "size": 44906,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-20T03:31:42.953Z",
       "order": 60
     },
     {
@@ -214,29 +246,10 @@ window.__GAMES_INDEX__ = {
         "限时",
         "休闲"
       ],
+      "author": "",
       "group": "games",
       "size": 19784,
-      "mtime": "2026-12-16T09:48:46.017Z",
-      "order": 100
-    },
-    {
-      "file": "perfect-cutting.html",
-      "rel": "games/perfect-cutting.html",
-      "url": "games/perfect-cutting.html",
-      "title": "完美切割 - Canvas游戏",
-      "desc": "拖拽画线切割多边形，均分图形拿到星级，支持键盘与触屏操作。",
-      "category": "游戏",
-      "icon": "✂️",
-      "tags": [
-        "休闲",
-        "键盘",
-        "触屏",
-        "canvas",
-        "多边形"
-      ],
-      "group": "games",
-      "size": 13340,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-21T02:39:42.264Z",
       "order": 100
     },
     {
@@ -254,9 +267,31 @@ window.__GAMES_INDEX__ = {
         "经典",
         "街机"
       ],
+      "author": "",
       "group": "games",
       "size": 55046,
-      "mtime": "2026-12-16T09:48:46.017Z",
+      "mtime": "2026-09-20T08:24:01.446Z",
+      "order": 100
+    },
+    {
+      "file": "perfect-cutting.html",
+      "rel": "games/perfect-cutting.html",
+      "url": "games/perfect-cutting.html",
+      "title": "完美切割 - Canvas游戏",
+      "desc": "拖拽画线切割多边形，均分图形拿到星级，支持键盘与触屏操作。",
+      "category": "游戏",
+      "icon": "✂️",
+      "tags": [
+        "休闲",
+        "键盘",
+        "触屏",
+        "canvas",
+        "多边形"
+      ],
+      "author": "",
+      "group": "games",
+      "size": 13340,
+      "mtime": "2026-09-20T03:34:35.093Z",
       "order": 100
     },
     {
@@ -274,10 +309,32 @@ window.__GAMES_INDEX__ = {
         "连击",
         "记忆"
       ],
+      "author": "",
       "group": "games",
       "size": 49021,
-      "mtime": "2026-12-16T09:48:46.018Z",
+      "mtime": "2026-09-20T03:32:13.239Z",
       "order": 20
+    },
+    {
+      "file": "astar-visualizer.html",
+      "rel": "games/astar-visualizer.html",
+      "url": "games/astar-visualizer.html",
+      "title": "A* 寻路算法可视化工具",
+      "desc": "交互式 A* 寻路算法可视化：手绘障碍墙体与起终点，实时演示开放集探索波纹与最短路径回溯。",
+      "category": "展示",
+      "icon": "🧭",
+      "tags": [
+        "算法",
+        "寻路",
+        "可视化",
+        "工具",
+        "迷宫"
+      ],
+      "author": "",
+      "group": "games",
+      "size": 27245,
+      "mtime": "2026-12-16T13:11:07.187Z",
+      "order": 10
     }
   ]
 };

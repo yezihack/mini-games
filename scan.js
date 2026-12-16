@@ -192,6 +192,7 @@ function buildItem(full) {
     category,
     icon: squash(metas['wb-icon']) || ICON_BY_CATEGORY[category] || '📄',
     tags,
+    author: squash(metas['wb-author'] || ''),
     group: segs.length ? segs[0] : '根目录',
     size: stat.size,
     mtime: stat.mtime.toISOString(),
@@ -224,6 +225,16 @@ function signature() {
     .join('|');
 }
 
+function detectRepo() {
+  if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY.trim();
+  try {
+    const cfg = fs.readFileSync(path.join(ROOT, '.git', 'config'), 'utf8');
+    const m = cfg.match(/github\.com[:/]([^\s/]+\/[^\s/.]+?)(?:\.git)?(?:\s|$)/i);
+    if (m) return m[1];
+  } catch (e) {}
+  return 'yezihack/mini-games';
+}
+
 function scanOnce() {
   const items = sortItems(collectFiles().map(buildItem));
 
@@ -233,6 +244,7 @@ function scanOnce() {
   const payload = {
     generatedAt: new Date().toISOString(),
     rootName: path.basename(ROOT),
+    repo: detectRepo(),
     scanDirs: SCAN_DIRS,
     count: items.length,
     categories,
@@ -479,11 +491,15 @@ function validatePage(full) {
   if (!langM) warns.push('<html> 未设置 lang 属性（建议 lang="zh-CN"）');
   else if (!/^zh/i.test(langM[1])) warns.push(`lang="${langM[1]}"，本仓库其他页面均为 zh-CN`);
 
-  /* 15) 相对路径媒体 */
+  /* 15) 相对路径媒体（剔除注释/script/style，避免误报模板字符串里的动态 src） */
+  const htmlMarkup = html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
   const mediaRe = /<(?:img|audio|video|source)\b[^>]*?src\s*=\s*["']([^"']+)["']/gi;
   const badMedia = [];
   let mm;
-  while ((mm = mediaRe.exec(html))) {
+  while ((mm = mediaRe.exec(htmlMarkup))) {
     const u = mm[1].trim();
     if (/^(https?:)?\/\//i.test(u) || /^data:/i.test(u)) continue;
     badMedia.push(u);

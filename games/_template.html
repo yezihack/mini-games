@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>我的小游戏</title>
+<title>我的复古街机小游戏</title>
 
 <!-- ================= 导航站约定标签（照着改，全部可选） =================
      只有 <title> 是必填的；其余不写也能被收录，但分类和卡片会不够好看。
@@ -11,70 +11,102 @@
      文件名统一用「小写 kebab-case」：my-game.html（用连字符，不要下划线/空格/大写）。-->
 
 <!-- 卡片上显示的一句话介绍，尽量 30 字内，会显示两行 -->
-<meta name="description" content="用一句话说清玩法，比如：方向键控制小球吃满全屏的豆子。">
+<meta name="description" content="用一句话说清玩法，比如：方向键控制飞船躲避陨石并吃满金币。">
 
-<!-- 分类：不写就按所在目录名 / 关键词自动判断。分类名随意取，会出现在导航页的分组标题上 -->
+<!-- 分类：不写就按所在目录名 / 关键词自动判断。分类名随意取，会出现在街机厅的分区标题上 -->
 <meta name="wb-category" content="游戏">
 
-<!-- 卡片封面上的 emoji -->
-<meta name="wb-icon" content="🎮">
+<!-- 卡片自动生成封面时的居中图标 emoji -->
+<meta name="wb-icon" content="🕹️">
 
-<!-- 搜索用的标签，逗号分隔 -->
-<meta name="wb-tags" content="休闲,键盘,触屏">
+<!-- 搜索与玩法快筛标签，逗号分隔 -->
+<meta name="wb-tags" content="街机,休闲,键盘,触屏">
 
-<!-- 你的 GitHub 用户名（会显示在卡片上，让人知道是谁做的） -->
+<!-- 你的 GitHub 用户名（会显示在机台铭牌上，让人知道是谁做的） -->
 <meta name="wb-author" content="">
 
 <!-- 同分类内的排序权重，越小越靠前；不写按修改时间排 -->
 <meta name="wb-order" content="100">
 
-<!-- 浏览器标签页的 LOGO（内联 SVG data URI，零依赖、离线可用）。
-     把 %F0%9F%8E%AE 换成你自己 emoji 的 UTF-8 百分号编码即可，背景色改 fill=%23... -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b0e14'/%3E%3Ctext x='50' y='72' font-size='60' text-anchor='middle'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<!-- 浏览器标签页的 LOGO（内联 SVG data URI，零依赖、离线可用） -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b0a11'/%3E%3Crect x='8' y='8' width='84' height='84' rx='12' fill='none' stroke='%23ffb800' stroke-width='6'/%3E%3Ctext x='50' y='69' font-size='52' text-anchor='middle'%3E%F0%9F%95%B9%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <!-- ==================================================================== -->
 
 <style>
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0;display:grid;place-items:center;
-    background:#0b0e14;color:#e8eef8;
-    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    margin:0;display:grid;place-items:center;padding:18px;
+    background:#0b0a11;color:#f6f1e5;
+    font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+    background-image:
+      linear-gradient(rgba(255,184,0,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,184,0,.05) 1px,transparent 1px);
+    background-size:28px 28px;
     user-select:none;-webkit-tap-highlight-color:transparent;
   }
-  .box{text-align:center;padding:28px}
-  h1{margin:0 0 6px;font-size:22px;letter-spacing:.5px}
-  p{margin:0 0 18px;color:#8b98ad;font-size:13px}
-  button{
-    font:inherit;font-size:14px;padding:11px 26px;border-radius:12px;cursor:pointer;color:#04121a;
-    border:0;background:linear-gradient(135deg,#43e0ff,#a855f7);font-weight:600;
+  .cabinet{
+    width:min(92vw,440px);text-align:center;padding:26px 22px 24px;border-radius:10px;
+    background:#141220;border:2px solid #322c4a;
+    box-shadow:0 6px 0 #040308,0 18px 36px rgba(0,0,0,.5);
   }
-  button:hover{transform:translateY(-1px)}
-  #out{margin-top:18px;font-size:15px;color:#43e0ff;min-height:22px}
+  .tag{
+    display:inline-block;margin-bottom:10px;padding:3px 9px;border-radius:4px;
+    font-family:Consolas,monospace;font-size:11px;font-weight:800;letter-spacing:1.2px;
+    background:#ff2e63;color:#fff;border:1px solid #040308;
+  }
+  h1{margin:0 0 8px;font-size:22px;letter-spacing:1px;color:#ffb800}
+  p{margin:0 0 20px;color:#a29bb8;font-size:13px;line-height:1.7}
+  button{
+    font:inherit;font-size:14px;font-weight:800;letter-spacing:1px;
+    padding:12px 26px;border-radius:7px;cursor:pointer;
+    color:#160d00;background:#ffb800;border:2px solid #040308;
+    box-shadow:0 4px 0 #9e6600,0 5px 0 #040308;
+    transition:transform .08s,box-shadow .08s;
+  }
+  button:hover{filter:brightness(1.06)}
+  button:active{transform:translateY(3px);box-shadow:0 1px 0 #9e6600}
+  .hud{
+    margin-top:18px;padding:10px 12px;border-radius:6px;
+    background:#09080f;border:2px solid #2b2540;
+    font-family:Consolas,monospace;font-size:14px;color:#00f59b;min-height:42px;
+    display:flex;align-items:center;justify-content:center;
+  }
 </style>
 </head>
 <body>
-  <div class="box">
-    <h1>🎮 我的小游戏</h1>
-    <p>把这个文件改成你自己的游戏。<br>单文件、零依赖 —— 样式和脚本都内联在这个 html 里。</p>
-    <button id="btn">点我</button>
-    <div id="out"></div>
+  <div class="cabinet">
+    <span class="tag">ARCADE TEMPLATE</span>
+    <h1>🕹️ 我的复古街机小游戏</h1>
+    <p>把本文件复制到 <code>games/你的游戏名.html</code> 即可开始。<br>单文件、零依赖 —— 样式与脚本全部内联在此。</p>
+    <button id="btn" type="button">▶ INSERT COIN / 投币得分</button>
+    <div class="hud" id="out">SCORE: 0000（按空格或点击开始）</div>
   </div>
 
 <script>
 /* 你的游戏逻辑写在这里。
    注意：
    - 不要引用同目录的外部 .js / .css（提交时会校验并报错）
-   - 图片/音频请用 CDN 绝对地址或内联 data URI
-   - 手机上要能玩，宽度自适应
+   - 图片/音频请用 CDN 绝对地址、内联 SVG / Canvas 或 Web Audio 合成
+   - 手机上要能玩，宽度自适应（min(92vw, ...)）
    - 键盘 + 触屏都支持会更受欢迎 */
 
-var n = 0;
+var score = 0;
 var btn = document.getElementById('btn');
 var out = document.getElementById('out');
-btn.addEventListener('click', function () {
-  n += 1;
-  out.textContent = '你点了 ' + n + ' 次';
+
+function addScore() {
+  score += 100;
+  out.textContent = 'SCORE: ' + String(score).padStart(4, '0') + (score >= 1000 ? ' · 通关！再来一次' : '');
+  if (score >= 1000) score = 0;
+}
+
+btn.addEventListener('pointerdown', addScore);
+document.addEventListener('keydown', function (e) {
+  if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    addScore();
+  }
 });
 </script>
 </body>

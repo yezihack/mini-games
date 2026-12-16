@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素冒险 · 平台跳跃</title>
+<meta name="description" content="2D 复古横版像素平台跳跃：固定步长精准手感、移动平台、巡逻敌人与锯齿轮机关，一路收集金币冲向终点旗杆。">
+<meta name="wb-category" content="游戏">
+<meta name="wb-icon" content="🏃">
+<meta name="wb-tags" content="平台跳跃,像素,闯关,动作,键盘">
+<meta name="wb-order" content="25">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%2312141c'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E">
+<style>
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #12141c;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    font-family: "Courier New", monospace;
+  }
+  #wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    aspect-ratio: 16 / 9;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 4px solid #2b2f3a;
+    background: #7ec0ee;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, .55);
+  }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
+<script>
+"use strict";
+
+/* ============================================================
+   像素冒险 · 2D 横版平台跳跃
+   - 固定 1/60 秒物理步长 + 累加器，保证不同刷新率下物理一致
+   - 分轴 AABB 碰撞检测与解算（水平 / 垂直分别处理）
+   - 移动平台会携带玩家，坠落、敌人、锯齿轮均有真实碰撞判定
+   ============================================================ */
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const W = 960;
+const H = 540;
+const WORLD_W = 3200;
+const STEP = 1 / 60;
+const GROUND_Y = 470;
+const GOAL_X = 3110;
+
+/* ---------- 物理参数 ---------- */
+const GRAVITY = 1900;
+const MAX_FALL = 900;
+const ACCEL = 2200;
+const AIR_ACCEL = 1400;
+const MAX_SPEED = 250;
+const FRICTION = 2600;
+const AIR_FRICTION = 600;
+const JUMP_SPEED = 680;
+const COYOTE_TIME = 0.10;
+const JUMP_BUFFER = 0.12;
+
+/* ---------- 关卡数据 ---------- */
+const GROUND_DATA = [
+  { x: 0,    y: GROUND_Y, w: 760, h: 70 },
+  { x: 880,  y: GROUND_Y, w: 520, h: 70 },
+  { x: 1540, y: GROUND_Y, w: 760, h: 70 },
+  { x: 2420, y: GROUND_Y, w: 780, h: 70 }
+];
+
+// 13 个平台，高度从 y=210 到 y=390 不等；其中 3 个会移动
+const PLATFORM_DATA = [
+  { x: 240,  y: 380, w: 160, h: 18 },
+  { x: 500,  y: 300, w: 150, h: 18 },
+  { x: 620,  y: 210, w: 110, h: 18 },
+  { x: 980,  y: 370, w: 140, h: 18 },
+  { x: 1200, y: 300, w: 160, h: 18 },
+  { x: 1430, y: 330, w: 130, h: 18, move: true, axis: "y", range: 60, speed: 1.3, phase: 0 },
+  { x: 1650, y: 390, w: 140, h: 18 },
+  { x: 1880, y: 310, w: 150, h: 18 },
+  { x: 2100, y: 230, w: 120, h: 18 },
+  { x: 2260, y: 350, w: 140, h: 18, move: true, axis: "x", range: 70, speed: 1.1, phase: 1.2 },
+  { x: 2520, y: 370, w: 150, h: 18 },
+  { x: 2740, y: 280, w: 140, h: 18, move: true, axis: "y", range: 70, speed: 1.0, phase: 0.6 },
+  { x: 2960, y: 360, w: 160, h: 18 }
+];
+
+const COIN_POS = [
+  [150,430],[300,340],[320,340],[560,260],[660,170],[700,170],
+  [820,380],[880,350],[1040,330],[1060,330],[1260,260],[1280,260],
+  [1480,280],[1500,280],[1700,350],[1940,270],[1960,270],[2140,190],
+  [2280,300],[2330,300],[2580,330],[2790,230],[2990,320],[3100,420]
+];
+
+const ENEMY_DATA = [
+  { x: 400,  min: 380,  max: 520,  y: 442, speed: 55 },
+  { x: 270,  min: 255,  max: 355,  y: 354, speed: 48 },
+  { x: 1010, min: 990,  max: 1100, y: 442, speed: 60 },
+  { x: 1230, min: 1210, max: 1320, y: 274, speed: 50 },
+  { x: 1700, min: 1660, max: 1770, y: 442, speed: 62 },
+  { x: 1900, min: 1890, max: 1985, y: 284, speed: 45 },
+  { x: 2540, min: 2530, max: 2640, y: 442, speed: 58 },
+  { x: 2980, min: 2970, max: 3070, y: 336, speed: 52 }
+];
+
+const HAZARD_DATA = [
+  { baseX: 650,  baseY: 450, axis: "x", range: 45, speed: 2.0, phase: 0 },
+  { baseX: 820,  baseY: 350, axis: "y", range: 65, speed: 1.7, phase: 0.8 },
+  { baseX: 2000, baseY: 450, axis: "x", range: 85, speed: 1.5, phase: 1.5 },
+  { baseX: 2880, baseY: 420, axis: "y", range: 45, speed: 1.3, phase: 0.3 }
+];
+
+const CP_DATA = [
+  { x: 900,  y: GROUND_Y },
+  { x: 1560, y: GROUND_Y },
+  { x: 2440, y: GROUND_Y }
+];
+
+/* ---------- 运行状态 ---------- */
+let solids, coins, enemies, hazards, checkpoints, player, particles;
+let lives, coinsCount, elapsed, state, camX, shake, time, hintTimer;
+let spawnX, spawnY;
+let jumpHeld = false;
+let jumpBuffer = 0;
+const keys = { left: false, right: false };
+
+function initGame() {
+  solids = [...GROUND_DATA, ...PLATFORM_DATA].map(o => ({
+    ...o,
+    baseX: o.x, baseY: o.y,
+    px: o.x, py: o.y, dx: 0, dy: 0
+  }));
+  coins = COIN_POS.map((p, i) => ({ x: p[0], y: p[1], got: false, phase: i * 0.7 }));
+  enemies = ENEMY_DATA.map(e => ({ ...e, dir: 1, w: 26, h: 24, anim: e.x * 0.01 }));
+  hazards = HAZARD_DATA.map(h => ({ ...h, x: h.baseX, y: h.baseY, anim: h.phase }));
+  checkpoints = CP_DATA.map(c => ({ ...c, active: false }));
+  particles = [];
+
+  spawnX = 60;
+  spawnY = GROUND_Y - 34 - 2;
+  player = {
+    x: spawnX, y: spawnY, w: 26, h: 34,
+    vx: 0, vy: 0,
+    grounded: false, on: null, facing: 1, inv: 0, coyote: 0, anim: 0
+  };
+
+  lives = 3;
+  coinsCount = 0;
+  elapsed = 0;
+  state = "playing";
+  camX = 0;
+  shake = 0;
+  time = 0;
+  hintTimer = 6;
+  jumpHeld = false;
+  jumpBuffer = 0;
+  keys.left = false;
+  keys.right = false;
+}
+
+function overlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x &&
+         a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+function spawnParticles(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 60 + Math.random() * 160;
+    particles.push({
+      x, y,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s - 60,
+      life: 0.4 + Math.random() * 0.4,
+      size: 3 + Math.floor(Math.random() * 3),
+      color
+    });
+  }
+}
+
+function updateParticles(dt) {
+  for (const p of particles) {
+    p.life -= dt;
+    p.vy += 700 * dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+
+/* ---------- 物理更新 ---------- */
+function updateSolids() {
+  for (const s of solids) {
+    s.px = s.x;
+    s.py = s.y;
+    if (s.move) {
+      const off = Math.sin(time * s.speed + s.phase) * s.range;
+      s.x = s.baseX + (s.axis === "x" ? off : 0);
+      s.y = s.baseY + (s.axis === "y" ? off : 0);
+    }
+    s.dx = s.x - s.px;
+    s.dy = s.y - s.py;
+  }
+}
+
+function updatePlayer(dt) {
+  // 站在移动平台上时，先随平台一起移动
+  if (player.on && player.on.move) {
+    player.x += player.on.dx;
+    player.y += player.on.dy;
+  }
+
+  const dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  if (dir !== 0) {
+    player.vx += dir * (player.grounded ? ACCEL : AIR_ACCEL) * dt;
+    player.facing = dir;
+  } else {
+    const drag = (player.grounded ? FRICTION : AIR_FRICTION) * dt;
+    player.vx -= Math.sign(player.vx) * Math.min(Math.abs(player.vx), drag);
+  }
+  player.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, player.vx));
+
+  jumpBuffer = Math.max(0, jumpBuffer - dt);
+  if (jumpBuffer > 0 && player.grounded) {
+    player.vy = -JUMP_SPEED;
+    player.grounded = false;
+    player.on = null;
+    jumpBuffer = 0;
+  } else if (!player.grounded) {
+    player.coyote = Math.max(0, (player.coyote || 0) - dt);
+  }
+
+  player.vy = Math.min(MAX_FALL, player.vy + GRAVITY * dt);
+  player.anim += Math.abs(player.vx) * dt * 0.06;
+
+  // ---- 水平分轴碰撞 ----
+  const prevX = player.x;
+  const prevYTop = player.y;
+  player.x += player.vx * dt;
+  for (const s of solids) {
+    if (!overlap(player, s)) continue;
+    // 水平移动前已与该物体在垂直方向相交时，不属于侧面撞墙，交给垂直分轴解算
+    if (prevYTop < s.py + s.h && prevYTop + player.h > s.py) continue;
+    if (player.vx > 0 && prevX + player.w <= s.px + 2) {
+      player.x = s.x - player.w;
+    } else if (player.vx < 0 && prevX >= s.px + s.w - 2) {
+      player.x = s.x + s.w;
+    } else {
+      const leftPen = (player.x + player.w) - s.x;
+      const rightPen = (s.x + s.w) - player.x;
+      player.x = leftPen < rightPen ? s.x - player.w : s.x + s.w;
+    }
+    player.vx = 0;
+  }
+  player.x = Math.max(0, Math.min(WORLD_W - player.w, player.x));
+
+  // ---- 垂直分轴碰撞 ----
+  const prevY = player.y;
+  player.y += player.vy * dt;
+  player.grounded = false;
+  player.on = null;
+  for (const s of solids) {
+    if (!overlap(player, s)) continue;
+    if (player.vy >= 0 && prevY + player.h <= s.py + 3) {
+      player.y = s.y - player.h;
+      player.vy = 0;
+      player.grounded = true;
+      player.on = s;
+    } else if (player.vy < 0 && prevY >= s.py + s.h - 3) {
+      player.y = s.y + s.h;
+      player.vy = 0;
+    } else {
+      const topPen = (player.y + player.h) - s.y;
+      const botPen = (s.y + s.h) - player.y;
+      if (topPen < botPen) {
+        player.y = s.y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.on = s;
+      } else {
+        player.y = s.y + s.h;
+        player.vy = 0;
+      }
+    }
+  }
+  if (player.grounded) player.coyote = COYOTE_TIME;
+}
+
+function hurt(fromX) {
+  if (state !== "playing" || player.inv > 0) return;
+  lives--;
+  player.inv = 1.4;
+  player.vy = -340;
+  player.vx = (player.x + player.w / 2 < fromX ? -1 : 1) * 260;
+  shake = 0.3;
+  spawnParticles(player.x + player.w / 2, player.y + player.h / 2, "#ff6b6b", 14);
+  if (lives <= 0) state = "dead";
+}
+
+function updateEntities(dt) {
+  for (const e of enemies) {
+    e.x += e.dir * e.speed * dt;
+    if (e.x <= e.min) { e.x = e.min; e.dir = 1; }
+    if (e.x >= e.max) { e.x = e.max; e.dir = -1; }
+    e.anim += dt * 8;
+  }
+
+  for (const h of hazards) {
+    h.anim += dt * 6;
+    const off = Math.sin(time * h.speed + h.phase) * h.range;
+    h.x = h.baseX + (h.axis === "x" ? off : 0);
+    h.y = h.baseY + (h.axis === "y" ? off : 0);
+  }
+
+  // 金币
+  for (const c of coins) {
+    if (c.got) continue;
+    const d = Math.hypot(player.x + player.w / 2 - c.x, player.y + player.h / 2 - c.y);
+    if (d < 23) {
+      c.got = true;
+      coinsCount++;
+      spawnParticles(c.x, c.y, "#ffd24a", 9);
+    }
+  }
+
+  // 敌人与移动障碍物
+  for (const e of enemies) {
+    if (overlap(player, e)) hurt(e.x + e.w / 2);
+  }
+  for (const h of hazards) {
+    const sawBox = { x: h.x - 13, y: h.y - 13, w: 26, h: 26 };
+    if (overlap(player, sawBox)) hurt(h.x);
+  }
+
+  // 检查点
+  for (const cp of checkpoints) {
+    if (cp.active) continue;
+    const box = { x: cp.x - 10, y: cp.y - 90, w: 20, h: 90 };
+    if (overlap(player, box)) {
+      cp.active = true;
+      spawnX = cp.x + 14;
+      spawnY = GROUND_Y - player.h - 2;
+      spawnParticles(cp.x, cp.y - 55, "#7ee787", 12);
+    }
+  }
+
+  // 坠落
+  if (player.y > H + 80) {
+    hurt(player.x);
+    if (state === "playing") {
+      player.x = spawnX;
+      player.y = spawnY;
+      player.vx = 0;
+      player.vy = 0;
+      player.on = null;
+    }
+  }
+
+  // 终点
+  const goalBox = { x: GOAL_X - 8, y: GROUND_Y - 100, w: 20, h: 100 };
+  if (state === "playing" && overlap(player, goalBox)) state = "won";
+}
+
+function update(dt) {
+  time += dt;
+  if (shake > 0) shake = Math.max(0, shake - dt);
+  updateParticles(dt);
+  if (state !== "playing") return;
+
+  elapsed += dt;
+  hintTimer = Math.max(0, hintTimer - dt);
+  player.inv = Math.max(0, player.inv - dt);
+  updateSolids(dt);
+  updatePlayer(dt);
+  updateEntities(dt);
+
+  const target = Math.max(0, Math.min(WORLD_W - W, player.x + player.w / 2 - W / 2));
+  camX += (target - camX) * Math.min(1, dt * 7);
+}
+
+/* ---------- 绘制 ---------- */
+function r(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+function drawBackground() {
+  r(0, 0, W, H, "#79bce8");
+  r(0, 0, W, 190, "#8ecbf1");
+
+  // 云（视差 0.25）
+  for (let i = -1; i < 9; i++) {
+    const span = W + 320;
+    const cx = ((i * 250 - camX * 0.25) % span + span) % span - 160;
+    const cy = 55 + (i % 3) * 46;
+    r(cx, cy, 76, 12, "#eaf6ff");
+    r(cx + 12, cy - 10, 48, 10, "#eaf6ff");
+    r(cx + 26, cy - 18, 26, 8, "#eaf6ff");
+  }
+
+  // 远山（视差 0.35）
+  for (let i = -1; i < 9; i++) {
+    const span = 180;
+    const bx = ((i * span - camX * 0.35) % (span * 9) + span * 9) % (span * 9) - 180;
+    r(bx, 300, 120, 240, "#5d92a4");
+    r(bx + 18, 272, 84, 28, "#5d92a4");
+    r(bx + 38, 244, 44, 28, "#5d92a4");
+  }
+
+  // 近处山丘（视差 0.6）
+  for (let i = -1; i < 10; i++) {
+    const span = 220;
+    const bx = ((i * span - camX * 0.6) % (span * 10) + span * 10) % (span * 10) - 220;
+    r(bx, 370, 180, 170, "#4e8a63");
+    r(bx + 24, 348, 132, 22, "#4e8a63");
+    r(bx + 60, 328, 60, 20, "#4e8a63");
+  }
+}
+
+function drawSolid(s) {
+  const x = Math.round(s.x), y = Math.round(s.y);
+  if (s.h > 30) {
+    r(x, y + 12, s.w, s.h - 12, "#7a5234");
+    r(x, y, s.w, 12, "#57a84f");
+    for (let i = 0; i < s.w; i += 32) {
+      r(x + i, y + 22, 26, 4, "#8d6240");
+      r(x + i + 8, y + 42, 18, 4, "#6b452c");
+    }
+  } else {
+    r(x, y, s.w, s.h, "#8b5a2b");
+    r(x, y, s.w, 4, "#d39a55");
+    r(x, y + s.h - 4, s.w, 4, "#5c3a1f");
+    for (let i = 8; i < s.w; i += 32) r(x + i, y + 8, 5, 5, "#b57b3d");
+  }
+  if (s.move) {
+    r(x + s.w / 2 - 8, y + s.h, 16, 5, "#f0a23b");
+  }
+}
+
+function drawCoin(c) {
+  if (c.got) return;
+  const sx = Math.max(0.18, Math.abs(Math.cos(time * 5 + c.phase)));
+  ctx.save();
+  ctx.translate(Math.round(c.x), Math.round(c.y));
+  ctx.scale(sx, 1);
+  r(-8, -8, 16, 16, "#f7c948");
+  r(-5, -5, 6, 6, "#ffe9a3");
+  r(2, 2, 4, 4, "#d99b21");
+  ctx.restore();
+}
+
+function drawEnemy(e) {
+  const x = Math.round(e.x), y = Math.round(e.y);
+  const bob = Math.sin(e.anim) * 2;
+  r(x + 2, y + bob, 22, 20, "#9b4dca");
+  r(x + 2, y + 16 + bob, 22, 8, "#6f3396");
+  r(x + 5, y + 23, 5, 3, "#4b2368");
+  r(x + 16, y + 23, 5, 3, "#4b2368");
+  const eye = e.dir > 0 ? x + 15 : x + 6;
+  r(eye, y + 6 + bob, 5, 6, "#ffffff");
+  r(eye + (e.dir > 0 ? 2 : 0), y + 7 + bob, 3, 4, "#222222");
+}
+
+function drawHazard(h) {
+  ctx.save();
+  ctx.translate(Math.round(h.x), Math.round(h.y));
+  ctx.rotate(h.anim);
+  ctx.fillStyle = "#cbd3dd";
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, -15);
+    ctx.lineTo(5, -6);
+    ctx.lineTo(-5, -6);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = "#788493";
+  ctx.beginPath();
+  ctx.arc(0, 0, 7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCheckpoint(cp) {
+  r(cp.x, cp.y - 88, 4, 88, "#c9d1dc");
+  const wave = Math.sin(time * 4 + cp.x) * 3;
+  ctx.fillStyle = cp.active ? "#4ade80" : "#8b93a1";
+  ctx.beginPath();
+  ctx.moveTo(cp.x + 4, cp.y - 86);
+  ctx.lineTo(cp.x + 34 + wave, cp.y - 78);
+  ctx.lineTo(cp.x + 4, cp.y - 66);
+  ctx.closePath();
+  ctx.fill();
+  if (cp.active) r(cp.x - 4, cp.y - 4, 12, 4, "#4ade80");
+}
+
+function drawGoal() {
+  r(GOAL_X, GROUND_Y - 104, 5, 104, "#e6eef7");
+  const wave = Math.sin(time * 5) * 6;
+  ctx.fillStyle = "#ff5757";
+  ctx.beginPath();
+  ctx.moveTo(GOAL_X + 5, GROUND_Y - 102);
+  ctx.lineTo(GOAL_X + 62 + wave, GROUND_Y - 88);
+  ctx.lineTo(GOAL_X + 5, GROUND_Y - 70);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#ffe08a";
+  ctx.fillRect(GOAL_X + 20, GROUND_Y - 92, 12, 12);
+  r(GOAL_X - 10, GROUND_Y - 6, 26, 6, "#cfd8e3");
+}
+
+function drawPlayer() {
+  if (player.inv > 0 && Math.floor(time * 16) % 2 === 0) return;
+  const x = Math.round(player.x), y = Math.round(player.y);
+  const step = player.grounded && Math.abs(player.vx) > 20 ? Math.sin(player.anim * 8) * 3 : 0;
+  r(x + 3, y + 26, 8, 8 + Math.max(0, step), "#2f3b57");
+  r(x + 15, y + 26, 8, 8 + Math.max(0, -step), "#2f3b57");
+  r(x, y + 10, 26, 18, "#3f7bd8");
+  r(x, y + 22, 26, 6, "#2d5ea8");
+  r(x + 3, y, 20, 12, "#f2c89a");
+  r(x + 1, y - 3, 24, 5, "#e04b4b");
+  r(x + (player.facing > 0 ? 14 : 5), y + 4, 4, 4, "#222831");
+  r(x + 4, y + 12, 5, 7, "#6fa8f0");
+}
+
+function drawHeart(x, y, filled) {
+  const p = ["0110110","1111111","1111111","0111110","0011100","0001000"];
+  ctx.fillStyle = filled ? "#ff5a6e" : "#4a5060";
+  for (let row = 0; row < p.length; row++) {
+    for (let col = 0; col < p[row].length; col++) {
+      if (p[row][col] === "1") ctx.fillRect(x + col * 3, y + row * 3, 3, 3);
+    }
+  }
+}
+
+function drawHUD() {
+  r(12, 12, 226, 44, "rgba(10,14,24,0.72)");
+  for (let i = 0; i < 3; i++) drawHeart(24 + i * 28, 24, i < lives);
+  r(116, 20, 16, 16, "#f7c948");
+  r(120, 24, 6, 6, "#ffe9a3");
+  ctx.fillStyle = "#ffffff";
+  ctx.font = 'bold 18px "Courier New", monospace';
+  ctx.fillText("x " + String(coinsCount).padStart(2, "0"), 140, 36);
+
+  r(W - 200, 12, 188, 44, "rgba(10,14,24,0.72)");
+  ctx.fillStyle = "#ffffff";
+  ctx.font = 'bold 15px "Courier New", monospace';
+  ctx.fillText("TIME " + elapsed.toFixed(1) + "s", W - 186, 32);
+  ctx.fillStyle = "#9fb0c8";
+  ctx.fillText("COINS " + coinsCount + "/" + COIN_POS.length, W - 186, 49);
+
+  // 关卡进度条
+  const prog = Math.max(0, Math.min(1, player.x / GOAL_X));
+  r(W / 2 - 120, 16, 240, 8, "rgba(10,14,24,0.6)");
+  r(W / 2 - 120, 16, 240 * prog, 8, "#7ee787");
+  r(W / 2 - 120 + 240 * prog - 3, 14, 6, 12, "#ffffff");
+
+  if (hintTimer > 0 && state === "playing") {
+    ctx.globalAlpha = Math.min(1, hintTimer / 1.5);
+    r(W / 2 - 210, H - 46, 420, 30, "rgba(10,14,24,0.72)");
+    ctx.fillStyle = "#e8eef7";
+    ctx.font = 'bold 14px "Courier New", monospace';
+    ctx.textAlign = "center";
+    ctx.fillText("← → / A D 移动    空格跳跃    R 重开", W / 2, H - 26);
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawOverlay() {
+  if (state === "playing") return;
+  r(0, 0, W, H, "rgba(8,12,22,0.72)");
+  const win = state === "won";
+  r(W / 2 - 220, H / 2 - 120, 440, 240, "#1d2433");
+  r(W / 2 - 220, H / 2 - 120, 440, 6, win ? "#7ee787" : "#ff5a6e");
+  ctx.textAlign = "center";
+  ctx.fillStyle = win ? "#7ee787" : "#ff6b7f";
+  ctx.font = 'bold 42px "Courier New", monospace';
+  ctx.fillText(win ? "LEVEL CLEAR!" : "GAME OVER", W / 2, H / 2 - 42);
+  ctx.fillStyle = "#e8eef7";
+  ctx.font = 'bold 18px "Courier New", monospace';
+  ctx.fillText("金币 " + coinsCount + " / " + COIN_POS.length + "    用时 " + elapsed.toFixed(1) + "s", W / 2, H / 2 + 8);
+  ctx.fillStyle = "#9fb0c8";
+  ctx.font = '16px "Courier New", monospace';
+  ctx.fillText("按 R 或 Enter 重新开始", W / 2, H / 2 + 62);
+  ctx.textAlign = "left";
+}
+
+function render() {
+  ctx.save();
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  }
+  drawBackground();
+  ctx.save();
+  ctx.translate(-Math.round(camX), 0);
+  for (const cp of checkpoints) drawCheckpoint(cp);
+  drawGoal();
+  for (const s of solids) drawSolid(s);
+  for (const c of coins) drawCoin(c);
+  for (const e of enemies) drawEnemy(e);
+  for (const h of hazards) drawHazard(h);
+  drawPlayer();
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.2));
+    r(p.x - camX, p.y, p.size, p.size, p.color);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  ctx.restore();
+  drawHUD();
+  drawOverlay();
+}
+
+/* ---------- 输入 ---------- */
+window.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "a", "d", "w", "r", "enter"].includes(k)) {
+    e.preventDefault();
+  }
+  if (k === "arrowleft" || k === "a") keys.left = true;
+  if (k === "arrowright" || k === "d") keys.right = true;
+  if ((k === " " || k === "w" || k === "arrowup") && !e.repeat) {
+    jumpHeld = true;
+    jumpBuffer = JUMP_BUFFER;
+  }
+  if (k === "r" && !e.repeat) initGame();
+  if (k === "enter" && !e.repeat && state !== "playing") initGame();
+});
+
+window.addEventListener("keyup", e => {
+  const k = e.key.toLowerCase();
+  if (k === "arrowleft" || k === "a") keys.left = false;
+  if (k === "arrowright" || k === "d") keys.right = false;
+  if (k === " " || k === "w" || k === "arrowup") {
+    jumpHeld = false;
+    if (player.vy < -180) player.vy *= 0.45; // 短按 = 矮跳
+  }
+});
+window.addEventListener("blur", () => {
+  keys.left = false;
+  keys.right = false;
+  jumpHeld = false;
+});
+
+/* ---------- 固定步长主循环 ---------- */
+let last = 0;
+let acc = 0;
+function frame(now) {
+  if (!last) last = now;
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.25) dt = 0.25;
+  acc += dt;
+  let guard = 0;
+  while (acc >= STEP && guard++ < 8) {
+    update(STEP);
+    acc -= STEP;
+  }
+  render();
+  requestAnimationFrame(frame);
+}
+
+initGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
